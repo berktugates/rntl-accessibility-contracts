@@ -4,7 +4,14 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 temp="$(mktemp -d)"
 trap 'rm -r "$temp"' EXIT
 (cd "$root/package" && npm test)
-cp -R "$root/fixture/." "$temp/"
+# Reuse fixture sources and lockfile, not locally installed dependencies or old packs.
+for entry in "$root"/fixture/* "$root"/fixture/.[!.]* "$root"/fixture/..?*; do
+  if [[ ! -e "$entry" && ! -L "$entry" ]]; then continue; fi
+  case "${entry##*/}" in
+    node_modules|vendor) continue ;;
+  esac
+  cp -R "$entry" "$temp/"
+done
 mkdir -p "$temp/vendor"
 npm pack "$root/package" --ignore-scripts --pack-destination "$temp/vendor"
 cd "$temp"
