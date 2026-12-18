@@ -1,6 +1,19 @@
 'use strict';
 
 const stateKeys = ['disabled', 'selected', 'checked', 'busy', 'expanded'];
+const objectConstructorSource = Function.prototype.toString.call(Object);
+
+function isStateRecord(state) {
+  if (state === null || typeof state !== 'object') return false;
+  const prototype = Object.getPrototypeOf(state);
+  if (prototype === null || prototype === Object.prototype) return true;
+  if (Object.getPrototypeOf(prototype) !== null) return false;
+
+  // A plain object from another realm has a different Object.prototype.
+  const constructor = Object.getOwnPropertyDescriptor(prototype, 'constructor')?.value;
+  return typeof constructor === 'function' &&
+    Function.prototype.toString.call(constructor) === objectConstructorSource;
+}
 
 class AccessibilityContractError extends Error {
   constructor(scenario, failures) {
@@ -29,7 +42,7 @@ function assertAccessibilityContracts(queries, contracts, { scenario = '' } = {}
     }
     if (ids.has(id)) throw new TypeError('Duplicate accessibility contract ID: ' + id);
     ids.add(id);
-    if (!state || Object.getPrototypeOf(state) !== Object.prototype) {
+    if (!isStateRecord(state)) {
       throw new TypeError('State must be an object for contract ' + id);
     }
     const filters = {};

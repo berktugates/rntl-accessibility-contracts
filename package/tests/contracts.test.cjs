@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { runInNewContext } = require('node:vm');
 const { AccessibilityContractError, assertAccessibilityContracts } = require('../index.cjs');
 
 function fixture(...elements) {
@@ -87,4 +88,27 @@ test('treats explicitly undefined optional states as omitted', () => {
   assert.throws(() => assertAccessibilityContracts(queries, [
     { ...contract, state: { disable: undefined } },
   ]), /Invalid accessibility state disable/);
+});
+
+test('reads state records from another realm and null-prototype state records', () => {
+  for (const state of [
+    runInNewContext('({ disabled: true, busy: true })'),
+    Object.assign(Object.create(null), contract.state),
+  ]) {
+    assert.doesNotThrow(() => assertAccessibilityContracts(fixture(button), [{ ...contract, state }]));
+    assert.throws(() => assertAccessibilityContracts(
+      fixture({ ...button, state: { disabled: true, busy: false } }),
+      [{ ...contract, state }]
+    ), /disabled=true, busy=true/);
+  }
+});
+
+test('does not accept arrays, dates or class instances as state records', () => {
+  for (const state of [[], new Date(), runInNewContext('new Date()'), new (class State {})()]) {
+    assert.throws(() => assertAccessibilityContracts(fixture(button), [{ ...contract, state }]),
+      /State must be an object/);
+  }
+  const state = Object.assign(Object.create(null), { disabld: true });
+  assert.throws(() => assertAccessibilityContracts(fixture(button), [{ ...contract, state }]),
+    /Invalid accessibility state disabld/);
 });
