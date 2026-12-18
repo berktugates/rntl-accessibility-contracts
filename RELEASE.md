@@ -13,4 +13,25 @@ ISC license is in `LICENSE` and `package/LICENSE`; package metadata specifies IS
 
 `.github/workflows/ci.yml` and the verification job have read-only repository permissions and no OIDC token permission. Only the stage job can request OIDC; it is manual, waits for verification and needs the protected release environment. The workflow contains no npm token inputs or secrets. Keep the repository and workflow in sync with npm settings. Do not dispatch it before these controls are verified.
 
+## Verify a locally rebuilt tarball
+
+A tarball rebuilt on another computer can have a different SHA-256 even when
+the packaged files match. A different hash does not establish that the
+contents match; check the files against the exact release commit instead.
+
+From a trusted checkout of the release commit, with Python 3.8 or later:
+
+```sh
+python3 scripts/verify-archive.py /path/to/the-package.tgz
+```
+
+If the release commit predates this script, run the script from a trusted
+checkout that has it and add `--package-dir /path/to/release-checkout/package`.
+
+The check requires exactly the six expected regular files, compares each byte,
+and never unpacks files to disk. If it fails, stop and investigate before
+staging. This is only a local content check, not proof that an archive is the
+same artifact. Keep the existing SHA-256 check for the artifact passed between
+CI jobs.
+
 The appointment fixture runs only in the React Native JS test renderer; it is not a device, assistive technology, or compliance audit.
