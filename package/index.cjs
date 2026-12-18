@@ -21,6 +21,7 @@ function assertAccessibilityContracts(queries, contracts, { scenario = '' } = {}
   }
 
   const ids = new Set();
+  const validated = [];
   for (const contract of contracts) {
     const { id, role, name, state = {} } = contract ?? {};
     if (![id, role, name].every((value) => typeof value === 'string' && value.trim())) {
@@ -31,16 +32,20 @@ function assertAccessibilityContracts(queries, contracts, { scenario = '' } = {}
     if (!state || Object.getPrototypeOf(state) !== Object.prototype) {
       throw new TypeError('State must be an object for contract ' + id);
     }
+    const filters = {};
     for (const [key, value] of Object.entries(state)) {
       if (!stateKeys.includes(key) ||
-          (typeof value !== 'boolean' && !(key === 'checked' && value === 'mixed'))) {
+          (value !== undefined && typeof value !== 'boolean' &&
+            !(key === 'checked' && value === 'mixed'))) {
         throw new TypeError('Invalid accessibility state ' + key + ' for contract ' + id);
       }
+      if (value !== undefined) filters[key] = value;
     }
+    validated.push({ id, role, name, state: filters });
   }
 
   const failures = [];
-  for (const { id, role, name, state = {} } of contracts) {
+  for (const { id, role, name, state } of validated) {
     const target = role + ' named ' + JSON.stringify(name);
     const named = queries.queryAllByRole(role, { name });
     if (named.length !== 1) {
@@ -59,4 +64,3 @@ function assertAccessibilityContracts(queries, contracts, { scenario = '' } = {}
 }
 
 module.exports = { AccessibilityContractError, assertAccessibilityContracts };
-

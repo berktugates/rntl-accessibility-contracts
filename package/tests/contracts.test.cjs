@@ -66,3 +66,25 @@ test('rejects empty, malformed contract IDs with a clear error', () => {
     { ...contract, id: 42 },
   ]), /requires a non-empty id, role and name/);
 });
+
+test('treats explicitly undefined optional states as omitted', () => {
+  const calls = [];
+  const queries = {
+    queryAllByRole(role, options) {
+      calls.push(options);
+      return fixture(button).queryAllByRole(role, options);
+    },
+  };
+  assertAccessibilityContracts(queries, [
+    { ...contract, state: { disabled: true, busy: undefined } },
+    { ...contract, id: 'only-undefined', state: { expanded: undefined } },
+  ]);
+  assert.deepEqual(calls, [
+    { name: 'Kaydet' },
+    { name: 'Kaydet', disabled: true },
+    { name: 'Kaydet' },
+  ]);
+  assert.throws(() => assertAccessibilityContracts(queries, [
+    { ...contract, state: { disable: undefined } },
+  ]), /Invalid accessibility state disable/);
+});
