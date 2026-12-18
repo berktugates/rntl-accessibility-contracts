@@ -13,7 +13,25 @@ bash scripts/verify.sh
 The script runs the library's unit tests, packs the library, and installs the
 archive into a temporary copy of the locked fixture. It then checks both
 JavaScript entry points, runs the React Native integration tests, and checks
-the TypeScript declarations. It doesn't write the archive into your checkout.
+the TypeScript declarations. By default, it doesn't write the archive into your checkout.
+
+## Try it in an existing React Native project
+
+Use a project that already has a compatible `@testing-library/react-native`
+version (`^14.1.1`). From this repository's root, export the tested tarball into
+your app and install it as a development dependency:
+
+```sh
+app=/absolute/path/to/your-react-native-app
+mkdir -p "$app/vendor" &&
+  VERIFIED_TARBALL="$app/vendor/gymgyme-rntl-accessibility-contracts-0.1.0.tgz" bash scripts/verify.sh &&
+  (cd "$app" && npm install --save-dev ./vendor/gymgyme-rntl-accessibility-contracts-0.1.0.tgz)
+```
+
+The `file:` dependency is relative to the app. Keep the tarball in `vendor/`
+for future installs, or remove the dependency when you finish the trial.
+See [the package README](package/README.md) for an example. These commands do
+not publish the package.
 
 The appointment fixture tests Turkish and English press → submitting → confirmation semantics with the
 real React Native Testing Library JS test renderer; layout changes should pass.
