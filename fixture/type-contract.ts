@@ -7,3 +7,9 @@ void contract;
 const invalid: AccessibilityState = { disable: true };
 void invalid;
 
+
+const maybeDisabled = (value: boolean | undefined): AccessibilityState => ({ disabled: value });
+void maybeDisabled;
+// @ts-expect-error mixed is supported only for checked
+const invalidDisabled: AccessibilityState = { disabled: 'mixed' };
+void invalidDisabled;

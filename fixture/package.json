@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "test": "jest --runInBand",
-    "test:types": "tsc --noEmit"
+    "test:types": "tsc --noEmit && tsc --noEmit -p tsconfig.exact-types.json"
   },
   "dependencies": {
     "@gymgyme/rntl-accessibility-contracts": "file:./vendor/gymgyme-rntl-accessibility-contracts-0.1.0.tgz"
