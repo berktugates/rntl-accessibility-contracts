@@ -1,0 +1,25 @@
+{
+  "name": "rntl-contracts-appointment-fixture",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "jest --runInBand",
+    "test:types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@gymgyme/rntl-accessibility-contracts": "file:./vendor/gymgyme-rntl-accessibility-contracts-0.1.0.tgz"
+  },
+  "devDependencies": {
+    "@babel/core": "7.28.5",
+    "@react-native/babel-preset": "0.83.0",
+    "@testing-library/react-native": "14.1.1",
+    "@types/jest": "29.5.14",
+    "@types/react": "19.2.7",
+    "babel-jest": "29.7.0",
+    "jest": "29.7.0",
+    "react": "19.2.0",
+    "react-native": "0.83.0",
+    "test-renderer": "1.0.0",
+    "typescript": "5.9.3"
+  }
+}

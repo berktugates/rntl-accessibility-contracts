@@ -1,0 +1,62 @@
+name: Stage npm release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: npm-stage
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'berktugates/rntl-accessibility-contracts' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      tarball-sha256: ${{ steps.hash.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: bash scripts/verify.sh
+      - name: Record verified tarball hash
+        id: hash
+        run: |
+          npm pack ./package --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          sha=$(sha256sum "$RUNNER_TEMP/gymgyme-rntl-accessibility-contracts-0.1.0.tgz" | cut -d ' ' -f 1)
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+  stage:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Require approved license
+        run: |
+          cmp LICENSE package/LICENSE
+          node -e 'const p=require("./package/package.json"); if(p.license !== "ISC"){throw Error("Confirm package license before staging")}'
+      - name: Verify npm supports OIDC and staging
+        run: |
+          npm --version
+          npm stage publish --help > /dev/null
+      - name: Create tarball
+        run: npm pack ./package --ignore-scripts --pack-destination "$RUNNER_TEMP"
+      - name: Verify exact tarball hash before staging
+        env:
+          EXPECTED_SHA256: ${{ needs.verify.outputs.tarball-sha256 }}
+        run: |
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$RUNNER_TEMP/gymgyme-rntl-accessibility-contracts-0.1.0.tgz" | sha256sum --check
+      - name: Stage release for manual npm approval
+        run: npm stage publish "$RUNNER_TEMP/gymgyme-rntl-accessibility-contracts-0.1.0.tgz" --access public --registry https://registry.npmjs.org
+
