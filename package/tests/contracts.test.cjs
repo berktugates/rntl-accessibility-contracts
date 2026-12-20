@@ -112,3 +112,25 @@ test('does not accept arrays, dates or class instances as state records', () => 
   assert.throws(() => assertAccessibilityContracts(fixture(button), [{ ...contract, state }]),
     /Invalid accessibility state disabld/);
 });
+
+test('absence ignores hidden matches but reports exposed matches alongside missing controls', () => {
+  const absent = { ...contract, presence: 'absent', state: undefined };
+  assert.doesNotThrow(() => assertAccessibilityContracts(fixture({ ...button, hidden: true }), [absent]));
+  assert.throws(() => assertAccessibilityContracts(fixture(button, button), [
+    absent, { id: 'editor.cancel', role: 'button', name: 'Cancel' },
+  ]), err => err instanceof AccessibilityContractError &&
+    err.failures.length === 2 &&
+    err.failures[0].code === 'identity' &&
+    err.failures[0].message === 'Expected no button named "Kaydet"; found 2.' &&
+    err.failures[1].id === 'editor.cancel');
+});
+
+test('invalid presence and state on an absent contract fail before querying', () => {
+  const queries = { queryAllByRole() { assert.fail('queried before validation'); } };
+  assert.throws(() => assertAccessibilityContracts(queries, [
+    contract, { id: 'bad', role: 'alert', name: 'Done', presence: 'missing' },
+  ]), /Invalid presence for contract bad/);
+  assert.throws(() => assertAccessibilityContracts(queries, [
+    { ...contract, presence: 'absent' },
+  ]), /An absent contract cannot specify state: editor.save/);
+});

@@ -36,17 +36,23 @@ function assertAccessibilityContracts(queries, contracts, { scenario = '' } = {}
   const ids = new Set();
   const validated = [];
   for (const contract of contracts) {
-    const { id, role, name, state = {} } = contract ?? {};
+    const { id, role, name, presence = 'present', state } = contract ?? {};
     if (![id, role, name].every((value) => typeof value === 'string' && value.trim())) {
       throw new TypeError('Every contract requires a non-empty id, role and name');
     }
     if (ids.has(id)) throw new TypeError('Duplicate accessibility contract ID: ' + id);
     ids.add(id);
-    if (!isStateRecord(state)) {
+    if (presence !== 'present' && presence !== 'absent') {
+      throw new TypeError('Invalid presence for contract ' + id);
+    }
+    if (presence === 'absent' && state !== undefined) {
+      throw new TypeError('An absent contract cannot specify state: ' + id);
+    }
+    if (state !== undefined && !isStateRecord(state)) {
       throw new TypeError('State must be an object for contract ' + id);
     }
     const filters = {};
-    for (const [key, value] of Object.entries(state)) {
+    for (const [key, value] of Object.entries(state ?? {})) {
       if (!stateKeys.includes(key) ||
           (value !== undefined && typeof value !== 'boolean' &&
             !(key === 'checked' && value === 'mixed'))) {
@@ -54,16 +60,17 @@ function assertAccessibilityContracts(queries, contracts, { scenario = '' } = {}
       }
       if (value !== undefined) filters[key] = value;
     }
-    validated.push({ id, role, name, state: filters });
+    validated.push({ id, role, name, presence, state: filters });
   }
 
   const failures = [];
-  for (const { id, role, name, state } of validated) {
+  for (const { id, role, name, presence, state } of validated) {
     const target = role + ' named ' + JSON.stringify(name);
     const named = queries.queryAllByRole(role, { name });
-    if (named.length !== 1) {
-      failures.push({ id, code: 'identity', message: 'Expected one ' + target +
-        '; found ' + named.length + '.' });
+    const absent = presence === 'absent';
+    if (named.length !== (absent ? 0 : 1)) {
+      failures.push({ id, code: 'identity', message: 'Expected ' + (absent ? 'no ' : 'one ') +
+        target + '; found ' + named.length + '.' });
       continue;
     }
     const stateLabel = stateKeys.filter(key => Object.hasOwn(state, key))
