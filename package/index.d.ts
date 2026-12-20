@@ -1,9 +1,9 @@
 export type AccessibilityState = Readonly<{
-  disabled?: boolean;
-  selected?: boolean;
-  checked?: boolean | 'mixed';
-  busy?: boolean;
-  expanded?: boolean;
+  disabled?: boolean | undefined;
+  selected?: boolean | undefined;
+  checked?: boolean | 'mixed' | undefined;
+  busy?: boolean | undefined;
+  expanded?: boolean | undefined;
 }>;
 
 export interface AccessibilityContract {
