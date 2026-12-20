@@ -6,12 +6,22 @@ export type AccessibilityState = Readonly<{
   expanded?: boolean | undefined;
 }>;
 
-export interface AccessibilityContract {
+interface ContractIdentity {
   readonly id: string;
   readonly role: string;
   readonly name: string;
+}
+
+export interface AccessibilityContract extends ContractIdentity {
+  readonly presence?: 'present' | undefined;
   readonly state?: AccessibilityState;
 }
+
+export interface AbsentAccessibilityContract extends ContractIdentity {
+  readonly presence: 'absent';
+  readonly state?: undefined;
+}
+
 
 export interface AccessibilityQueries {
   queryAllByRole(role: string, options: { name: string } & AccessibilityState): readonly unknown[];
@@ -30,7 +40,7 @@ export declare class AccessibilityContractError extends Error {
 
 export declare function assertAccessibilityContracts(
   queries: AccessibilityQueries,
-  contracts: readonly AccessibilityContract[],
+  contracts: readonly (AccessibilityContract | AbsentAccessibilityContract)[],
   options?: { readonly scenario?: string },
 ): void;
 

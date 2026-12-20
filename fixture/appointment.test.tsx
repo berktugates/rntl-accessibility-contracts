@@ -55,6 +55,7 @@ test.each(['tr', 'en'] as const)('%s appointment keeps its contract through pres
   function check(stage: string, busy: boolean) {
     assertAccessibilityContracts(screen, [
       { ...action, state: { disabled: busy, busy } },
+      { id: 'appointment.confirmation', role: 'alert', name: confirmation, presence: 'absent' },
     ], { scenario: locale + '/' + stage });
   }
 
@@ -65,7 +66,6 @@ test.each(['tr', 'en'] as const)('%s appointment keeps its contract through pres
   await userEvent.setup().press(screen.getByRole('button', { name: booking }));
   expect(submit).toHaveBeenCalledTimes(1);
   check('submitting', true);
-  expect(screen.queryByRole('alert', { name: confirmation })).toBeNull();
 
   await act(async () => { request.resolve(); await request.promise; });
   assertAccessibilityContracts(screen, [
@@ -125,4 +125,26 @@ test('scope and hidden filtering exclude same-name decoys', async () => {
   expect(() => assertAccessibilityContracts(screen, [
     { id: 'appointment.submit', role: 'button', name: 'Book appointment' },
   ])).toThrow(/found 2/);
+});
+
+test('absence is scoped and ignores hidden matches but detects an exposed match', async () => {
+  const label = 'Appointment confirmed';
+  const visibility = (show: boolean) => (
+    <View>
+      <Text accessible accessibilityRole="alert">{label}</Text>
+      <View testID="appointment">
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text accessible accessibilityRole="alert">{label}</Text>
+        </View>
+        {show && <Text accessible accessibilityRole="alert">{label}</Text>}
+      </View>
+    </View>
+  );
+  const screen = await render(visibility(false));
+  const check = () => assertAccessibilityContracts(within(screen.getByTestId('appointment')), [
+    { id: 'appointment.confirmation', role: 'alert', name: label, presence: 'absent' },
+  ]);
+  expect(check).not.toThrow();
+  await screen.rerender(visibility(true));
+  expect(check).toThrow(/Expected no alert named "Appointment confirmed"; found 1/);
 });

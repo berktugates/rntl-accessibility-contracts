@@ -1,4 +1,5 @@
-import type { AccessibilityContract, AccessibilityState } from '@gymgyme/rntl-accessibility-contracts';
+import { assertAccessibilityContracts } from '@gymgyme/rntl-accessibility-contracts';
+import type { AbsentAccessibilityContract, AccessibilityContract, AccessibilityState } from '@gymgyme/rntl-accessibility-contracts';
 
 const state: AccessibilityState = { checked: 'mixed', busy: false };
 const contract = { id: 'calendar', name: 'Calendar', role: 'checkbox', state } satisfies AccessibilityContract;
@@ -13,3 +14,15 @@ void maybeDisabled;
 // @ts-expect-error mixed is supported only for checked
 const invalidDisabled: AccessibilityState = { disabled: 'mixed' };
 void invalidDisabled;
+
+const missingAlert = { id: 'confirmation', role: 'alert', name: 'Done', presence: 'absent' } satisfies AbsentAccessibilityContract;
+void missingAlert;
+// @ts-expect-error state is only defined on present contracts
+const invalidAbsence: AbsentAccessibilityContract = { ...missingAlert, state: { busy: true } };
+void invalidAbsence;
+
+interface AppContract extends AccessibilityContract {
+  readonly flow: string;
+}
+const appContract: AppContract = { ...contract, flow: 'booking' };
+assertAccessibilityContracts({ queryAllByRole: () => [] }, [appContract, missingAlert]);
