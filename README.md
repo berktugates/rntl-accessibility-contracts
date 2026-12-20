@@ -30,13 +30,30 @@ your app and install it as a development dependency:
 
 ```sh
 app=/absolute/path/to/your-react-native-app
-mkdir -p "$app/vendor" &&
-  VERIFIED_TARBALL="$app/vendor/gymgyme-rntl-accessibility-contracts-0.1.0.tgz" bash scripts/verify.sh &&
-  (cd "$app" && npm install --save-dev ./vendor/gymgyme-rntl-accessibility-contracts-0.1.0.tgz)
+(
+  set -e
+  trial="$(mktemp -d)"
+  trap 'rm -rf -- "$trial"' EXIT
+
+  VERIFIED_TARBALL="$trial/package.tgz" bash scripts/verify.sh
+  digest="$(node -p '
+    const hash = require("node:crypto").createHash("sha256");
+    hash.update(require("node:fs").readFileSync(process.argv[1])).digest("hex");
+  ' "$trial/package.tgz")"
+  archive="gymgyme-rntl-accessibility-contracts-0.1.0-$digest.tgz"
+
+  mkdir -p "$app/vendor"
+  cp "$trial/package.tgz" "$app/vendor/$archive"
+  cd "$app"
+  npm install --save-dev "./vendor/$archive"
+)
 ```
 
-The `file:` dependency is relative to the app. Keep the tarball in `vendor/`
-for future installs, or remove the dependency when you finish the trial.
+The filename includes the archive’s SHA-256 so another source trial does not
+overwrite the tarball referenced by an existing `file:` dependency and lockfile.
+Keep the referenced tarball in `vendor/` for repeat installs. Remove it only
+after dropping the trial dependency or when it is no longer referenced by any
+checkout you need to reinstall.
 See [the package README](package/README.md) for an example. These commands do
 not publish the package.
 
