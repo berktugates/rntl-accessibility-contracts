@@ -3,17 +3,24 @@
 `package/` contains the library and its Node adapter tests. `fixture/` is a
 pinned independent consumer that installs the packed release, not the source.
 
-From the repository root, run the same checks as GitHub CI (verified on Node 24
-and npm 11):
+## Try it from GitHub without a React Native app
+
+Use Git, Bash, Node 24 and npm 11. No Metro server, emulator, device, or
+npm account is needed. npm needs network access for the fixture's public
+dependencies.
 
 ```sh
-bash scripts/verify.sh
+trial="$(mktemp -d)" &&
+  git clone --depth 1 https://github.com/berktugates/rntl-accessibility-contracts.git "$trial/contracts" &&
+  git -C "$trial/contracts" rev-parse HEAD &&
+  (cd "$trial/contracts" && bash scripts/verify.sh)
 ```
 
-The script runs the library's unit tests, packs the library, and installs the
-archive into a temporary copy of the locked fixture. It then checks both
-JavaScript entry points, runs the React Native integration tests, and checks
-the TypeScript declarations. By default, it doesn't write the archive into your checkout.
+The printed commit identifies the exact source you tried. Verification packs that
+checkout and installs the tarball into a temporary React Native test fixture. It
+runs unit and integration tests, checks both JavaScript entry points, and
+type-checks the fixture. It does not install or publish anything to your app or
+an npm account. You can delete the temporary checkout when finished.
 
 ## Try it in an existing React Native project
 
