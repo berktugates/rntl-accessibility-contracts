@@ -2,9 +2,17 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 verified_tarball="${VERIFIED_TARBALL:-}"
-if [[ -n "$verified_tarball" && ( "$verified_tarball" != /* || -d "$verified_tarball" ) ]]; then
-  printf 'VERIFIED_TARBALL must be an absolute file path.\n' >&2
-  exit 1
+if [[ -n "$verified_tarball" ]]; then
+  if [[ "$verified_tarball" != /* || "$verified_tarball" == */ ||
+        -d "$verified_tarball" || ( -e "$verified_tarball" && ! -f "$verified_tarball" ) ]]; then
+    printf 'VERIFIED_TARBALL must be an absolute file path.\n' >&2
+    exit 1
+  fi
+  output_dir="$(dirname -- "$verified_tarball")"
+  if [[ ! -d "$output_dir" ]]; then
+    printf 'VERIFIED_TARBALL parent directory does not exist: %s\n' "$output_dir" >&2
+    exit 1
+  fi
 fi
 temp="$(mktemp -d)"
 trap 'rm -r "$temp"' EXIT
