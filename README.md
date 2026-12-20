@@ -36,6 +36,10 @@ not publish the package.
 The appointment fixture tests Turkish and English press → submitting → confirmation semantics with the
 real React Native Testing Library JS test renderer; layout changes should pass.
 A failure case demonstrates combined missing-name and wrong-state diagnostics.
+The [retry example](fixture/appointment.test.tsx) checks that a failed request
+exposes an error alert and re-enables the form, retrying removes the stale alert,
+and confirmation appears only after the retry succeeds. It keeps the retry
+pending with a controlled promise instead of relying on a fixed delay.
 
 No simulator, real device, VoiceOver or TalkBack was used. These opt-in contracts
 are not an audit or compliance scanner, and do not examine all controls.

@@ -4,8 +4,14 @@ import { act, render, userEvent, within } from '@testing-library/react-native';
 import { AccessibilityContractError, assertAccessibilityContracts } from '@gymgyme/rntl-accessibility-contracts';
 
 const copy = {
-  tr: { booking: 'Randevu al', confirmation: 'Randevu onaylandı' },
-  en: { booking: 'Book appointment', confirmation: 'Appointment confirmed' },
+  tr: {
+    booking: 'Randevu al', confirmation: 'Randevu onaylandı',
+    failure: 'Randevu alınamadı. Tekrar deneyin.',
+  },
+  en: {
+    booking: 'Book appointment', confirmation: 'Appointment confirmed',
+    failure: 'Could not book the appointment. Try again.',
+  },
 } as const;
 
 type Locale = keyof typeof copy;
@@ -13,9 +19,9 @@ type Locale = keyof typeof copy;
 function Appointment({ locale, submit, padding = 8 }: {
   locale: Locale; submit: () => Promise<void>; padding?: number;
 }) {
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'settled'>('idle');
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'settled' | 'failed'>('idle');
   const busy = status === 'submitting';
-  const { booking, confirmation } = copy[locale];
+  const { booking, confirmation, failure } = copy[locale];
 
   return (
     <View style={{ padding }}>
@@ -26,11 +32,16 @@ function Appointment({ locale, submit, padding = 8 }: {
         disabled={busy}
         onPress={() => {
           setStatus('submitting');
-          void submit().then(() => setStatus('settled'));
+          void submit().then(() => setStatus('settled'), () => setStatus('failed'));
         }}
       >
         <Text>{booking}</Text>
       </Pressable>
+      {status === 'failed' && (
+        <Text accessible accessibilityRole="alert" accessibilityLabel={failure}>
+          {failure}
+        </Text>
+      )}
       {status === 'settled' && (
         <Text accessible accessibilityRole="alert" accessibilityLabel={confirmation}>
           {confirmation}
@@ -147,4 +158,40 @@ test('absence is scoped and ignores hidden matches but detects an exposed match'
   expect(check).not.toThrow();
   await screen.rerender(visibility(true));
   expect(check).toThrow(/Expected no alert named "Appointment confirmed"; found 1/);
+});
+
+test('a failed appointment can be retried without leaving a stale alert', async () => {
+  const retry = deferred();
+  const submit = jest.fn<Promise<void>, []>()
+    .mockRejectedValueOnce(new Error('Temporary booking failure'))
+    .mockReturnValueOnce(retry.promise);
+  const { booking, confirmation, failure } = copy.en;
+  const screen = await render(<Appointment locale="en" submit={submit} />);
+  const user = userEvent.setup();
+  const action = { id: 'appointment.submit', role: 'button', name: booking };
+  const failedAlert = { id: 'appointment.failure', role: 'alert', name: failure };
+  const confirmedAlert = { id: 'appointment.confirmation', role: 'alert', name: confirmation };
+
+  await user.press(screen.getByRole('button', { name: booking }));
+  await screen.findByRole('alert', { name: failure });
+  assertAccessibilityContracts(screen, [
+    { ...action, state: { disabled: false, busy: false } },
+    failedAlert,
+    { ...confirmedAlert, presence: 'absent' },
+  ], { scenario: 'en/failed' });
+
+  await user.press(screen.getByRole('button', { name: booking }));
+  expect(submit).toHaveBeenCalledTimes(2);
+  assertAccessibilityContracts(screen, [
+    { ...action, state: { disabled: true, busy: true } },
+    { ...failedAlert, presence: 'absent' },
+    { ...confirmedAlert, presence: 'absent' },
+  ], { scenario: 'en/retrying' });
+
+  await act(async () => { retry.resolve(); await retry.promise; });
+  assertAccessibilityContracts(screen, [
+    { ...action, state: { disabled: false, busy: false } },
+    { ...failedAlert, presence: 'absent' },
+    confirmedAlert,
+  ], { scenario: 'en/retried' });
 });
