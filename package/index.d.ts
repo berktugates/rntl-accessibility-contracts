@@ -14,7 +14,7 @@ interface ContractIdentity {
 
 export interface AccessibilityContract extends ContractIdentity {
   readonly presence?: 'present' | undefined;
-  readonly state?: AccessibilityState;
+  readonly state?: AccessibilityState | undefined;
 }
 
 export interface AbsentAccessibilityContract extends ContractIdentity {
@@ -41,6 +41,6 @@ export declare class AccessibilityContractError extends Error {
 export declare function assertAccessibilityContracts(
   queries: AccessibilityQueries,
   contracts: readonly (AccessibilityContract | AbsentAccessibilityContract)[],
-  options?: { readonly scenario?: string },
+  options?: { readonly scenario?: string | undefined },
 ): void;
 
