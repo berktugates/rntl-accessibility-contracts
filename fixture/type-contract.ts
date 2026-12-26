@@ -26,3 +26,13 @@ interface AppContract extends AccessibilityContract {
 }
 const appContract: AppContract = { ...contract, flow: 'booking' };
 assertAccessibilityContracts({ queryAllByRole: () => [] }, [appContract, missingAlert]);
+
+const assertWithOptionalInputs = (state: AccessibilityState | undefined, scenario: string | undefined) => {
+  const maybeState: AccessibilityContract = { ...contract, state };
+  const maybeOptions = { scenario };
+  const queries = { queryAllByRole: () => [] };
+  assertAccessibilityContracts(queries, [maybeState, { ...missingAlert, state: undefined }], maybeOptions);
+  // @ts-expect-error a scenario must still be a string when supplied
+  assertAccessibilityContracts(queries, [maybeState], { scenario: 1 });
+};
+void assertWithOptionalInputs;
