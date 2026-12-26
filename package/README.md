@@ -16,7 +16,10 @@ assertAccessibilityContracts(screen, [{
 }], { scenario: 'tr/submitting' });
 ```
 
-Each contract expects exactly one exposed match for role and localized name.
+By default, each contract expects exactly one exposed match for role and
+localized name (using the supplied query scope and RNTL configuration). Use `presence: 'absent'` to expect zero exposed matches (for
+example, a confirmation alert before a request has finished). An absent contract
+cannot include a state filter: even an unexpected match in a different state fails.
 The optional state fields are disabled, selected, checked (boolean or mixed),
 busy and expanded. Matching delegates to the installed Testing Library. The
 error groups all semantic failures using stable caller-owned IDs; malformed
